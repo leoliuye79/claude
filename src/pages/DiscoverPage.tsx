@@ -1,8 +1,11 @@
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '@/store';
 import Avatar from '@/components/common/Avatar';
 import { ROLE_LABELS } from '@/types';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Share2 } from 'lucide-react';
+import { computeLearningStats } from '@/utils/learningStats';
+import ShareMomentsSheet from '@/components/share/ShareMomentsSheet';
 
 const SCENARIOS = [
   { title: '日常对话', desc: '练习日常英语交流', agentId: 'agent_friend_jake', emoji: '💬', gradient: 'from-primary to-primary-light' },
@@ -15,7 +18,11 @@ export default function DiscoverPage() {
   const agents = useStore((s) => s.agents);
   const createConversation = useStore((s) => s.createConversation);
   const conversations = useStore((s) => s.conversations);
+  const messages = useStore((s) => s.messages);
   const navigate = useNavigate();
+  const [shareOpen, setShareOpen] = useState(false);
+
+  const stats = useMemo(() => computeLearningStats(messages), [messages]);
 
   const handleStartScenario = (agentId: string) => {
     const existing = conversations.find((c) => c.agentId === agentId);
@@ -34,6 +41,26 @@ export default function DiscoverPage() {
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 py-2">
+        <button
+          onClick={() => setShareOpen(true)}
+          className="w-full mb-6 rounded-2xl gradient-primary p-4 text-left text-white shadow-card card-interactive"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <Share2 size={20} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-sm mb-0.5">学习打卡</h3>
+              <p className="text-xs opacity-85 leading-snug">
+                {stats.streak > 1
+                  ? `已连续练习 ${stats.streak} 天，分享到朋友圈`
+                  : '记录你的进步，分享到朋友圈'}
+              </p>
+            </div>
+            <ChevronRight size={18} className="opacity-80 shrink-0" />
+          </div>
+        </button>
+
         <h2 className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3 px-1">
           热门场景
         </h2>
@@ -78,6 +105,8 @@ export default function DiscoverPage() {
           ))}
         </div>
       </div>
+
+      {shareOpen && <ShareMomentsSheet stats={stats} onClose={() => setShareOpen(false)} />}
     </div>
   );
 }
